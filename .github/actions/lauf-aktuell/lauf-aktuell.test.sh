@@ -61,7 +61,7 @@ compare_setzen() { # compare_setzen <status> <total_commits> [sha...]
   local status="$1" total="$2" commits="" s
   shift 2
   for s in "$@"; do commits="${commits:+$commits,}{\"sha\":\"$s\"}"; done
-  STUB_COMPARE_JSON="{\"status\":\"$status\",\"total_commits\":$total,\"commits\":[$commits]}"
+  export STUB_COMPARE_JSON="{\"status\":\"$status\",\"total_commits\":$total,\"commits\":[$commits]}"
 }
 
 LAUF_NR=0
@@ -71,7 +71,7 @@ lauf_hinzu() { # lauf_hinzu <head_sha> <status> [conclusion]
   [ -n "${3:-}" ] && conclusion="\"$3\""
   LAUF_NR=$((LAUF_NR+1))
   LAUF_LISTE="${LAUF_LISTE:+$LAUF_LISTE,}{\"head_sha\":\"$1\",\"status\":\"$2\",\"conclusion\":$conclusion,\"html_url\":\"$CI_URL/$LAUF_NR\"}"
-  STUB_RUNS_JSON="{\"total_count\":$LAUF_NR,\"workflow_runs\":[$LAUF_LISTE]}"
+  export STUB_RUNS_JSON="{\"total_count\":$LAUF_NR,\"workflow_runs\":[$LAUF_LISTE]}"
 }
 
 zuruecksetzen() {
@@ -80,10 +80,10 @@ zuruecksetzen() {
   : > "$SUMMARY_DATEI"
   LAUF_NR=0
   LAUF_LISTE=""
-  STUB_RUNS_JSON='{"total_count":0,"workflow_runs":[]}'
+  export STUB_RUNS_JSON='{"total_count":0,"workflow_runs":[]}'
   compare_setzen ahead 1 "$NEU1"
-  STUB_COMPARE_FEHLER=0
-  STUB_RUNS_FEHLER=0
+  export STUB_COMPARE_FEHLER=0
+  export STUB_RUNS_FEHLER=0
   export GITHUB_REPOSITORY="ITMSL/test-repo"
   export TARGET_SHA="1111111111111111111111111111111111111111"
   export GITHUB_REF="refs/heads/master"
@@ -123,7 +123,6 @@ gh() {
 export -f gh
 
 ausfuehren() {
-  export STUB_COMPARE_JSON STUB_COMPARE_FEHLER STUB_RUNS_JSON STUB_RUNS_FEHLER
   ausgabe="$(GITHUB_OUTPUT="$OUT_DATEI" GITHUB_STEP_SUMMARY="$SUMMARY_DATEI" bash "$SKRIPT" 2>&1)"; rc=$?
   out="$(cat "$OUT_DATEI")"
   summary="$(cat "$SUMMARY_DATEI")"
@@ -328,7 +327,6 @@ echo "Fall 18: ohne GITHUB_OUTPUT/GITHUB_STEP_SUMMARY laeuft das Skript trotzdem
 zuruecksetzen
 compare_setzen ahead 1 "$NEU1"
 lauf_hinzu "$NEU1" in_progress
-export STUB_COMPARE_JSON STUB_COMPARE_FEHLER STUB_RUNS_JSON STUB_RUNS_FEHLER
 ausgabe="$(env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY bash "$SKRIPT" 2>&1)"; rc=$?
 pruefe "exit" "0" "$rc"
 enthaelt "Warnung" "::warning title=Überholter Lauf::" "$ausgabe"

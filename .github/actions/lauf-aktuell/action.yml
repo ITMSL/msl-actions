@@ -1,0 +1,27 @@
+name: 'Ueberholten Lauf erkennen'
+description: 'Prueft, ob ein neuerer Commit des Branches bereits einen eigenen, laufenden oder erfolgreichen Lauf desselben Workflows hat. Liefert nur die Entscheidung; der Aufrufer ueberspringt damit Image-Push, Tag und Release.'
+
+inputs:
+  token:
+    description: 'Token fuer die GitHub-API (Vergleich und Workflow-Laeufe; der Workflow braucht actions: read)'
+    required: true
+
+outputs:
+  aktuell:
+    description: 'true, wenn der Lauf aktuell ist und weitermachen darf; false, wenn er ueberholt ist'
+    value: ${{ steps.pruefen.outputs.aktuell }}
+  grund:
+    description: 'Einzeiliger Grund der Entscheidung'
+    value: ${{ steps.pruefen.outputs.grund }}
+
+runs:
+  using: composite
+  steps:
+    - id: pruefen
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        # Explizit der Commit, fuer den dieser Workflow-Lauf ausgeloest wurde --
+        # nicht der lokale HEAD des Checkouts (siehe release-tags).
+        TARGET_SHA: ${{ github.sha }}
+      run: bash "${{ github.action_path }}/lauf-aktuell.sh"

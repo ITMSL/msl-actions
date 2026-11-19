@@ -12,6 +12,9 @@ eingebunden wird:
   Der CalVer-Kalendertag zählt in Berliner Zeit (CET/CEST), nicht UTC.
 - **`.github/actions/release-tags`** — setzt Git-Tags und legt das
   GitHub-Release für die berechnete Version an.
+- **`.github/actions/lauf-aktuell`** — erkennt, ob ein master-Lauf von einem
+  neueren Commit überholt wurde, damit der Aufrufer Image-Push, Tag und Release
+  überspringen kann. Liefert nur die Entscheidung.
 - **`.github/actions/flyway-guard`** — prüft geänderte Datenbank-Migrationen
   (Flyway-SQL, Liquibase-XML, eigene Migrationsläufer) auf Statements, die
   einen Image-Rollback unmöglich machen würden.
@@ -45,6 +48,43 @@ Dieses Repo ist auf den internen Gebrauch durch MSL-Repositories
 zugeschnitten (Namenskonventionen, Version-/Release-Schema, unterstützte
 Migrationswerkzeuge). Es steht öffentlich, damit Dependabot es erreichen
 kann — nicht als allgemein wiederverwendbares Actions-Paket für Dritte.
+
+### Überholte Läufe
+
+Ein Lauf gilt als überholt, wenn ein neuerer Commit des Branches einen eigenen,
+noch laufenden oder erfolgreichen Lauf desselben Workflows hat (oder sein Commit
+nicht mehr Vorfahre des Branches ist). Commits ohne eigenen Lauf
+(`paths-ignore`, `[skip ci]`) überholen nicht. Der Workflow braucht zusätzlich
+zu den vorhandenen Rechten `permissions: actions: read`; die Action schreibt
+`aktuell=true|false` und `grund`:
+
+```yaml
+permissions:
+  contents: write
+  actions: read
+steps:
+  - id: vor_push
+    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@<sha>
+    with:
+      token: ${{ secrets.GITHUB_TOKEN }}
+  - name: Image bauen und pushen
+    if: github.ref == 'refs/heads/master' && steps.vor_push.outputs.aktuell == 'true'
+    # ...
+  - id: vor_tag
+    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@<sha>
+    with:
+      token: ${{ secrets.GITHUB_TOKEN }}
+  - name: Tags und Release
+    if: github.ref == 'refs/heads/master' && steps.vor_push.outputs.aktuell == 'true' && steps.vor_tag.outputs.aktuell == 'true'
+    uses: ITMSL/msl-actions/.github/actions/release-tags@<sha>
+    with:
+      token: ${{ secrets.GITHUB_TOKEN }}
+      # calver, semver, semver_changed ...
+```
+
+Die zweite Prüfung sitzt direkt vor `release-tags`, weil zwischen Image-Push und
+Tag Zeit vergeht. Reruns von Läufen, deren Commit die Prüfung noch nicht
+enthält, bleiben ungeschützt.
 
 ### Ist-Extraktor
 
