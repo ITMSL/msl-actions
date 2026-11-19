@@ -57,7 +57,10 @@ erfolgreich, fehlgeschlagen, abgebrochen), oder wenn sein Commit nicht mehr
 Vorfahre des Branches ist. Der Grund: Ein neuerer Lauf kann sein Image schon
 gepusht haben und erst danach rot werden; ein Rerun des älteren Laufs würde
 `:latest` sonst zurückdrehen. Neuere Commits ohne eigenen Lauf (`paths-ignore`,
-`[skip ci]`, Zwischencommits eines Mehrfach-Pushes) überholen nicht. Der
+`[skip ci]`, Zwischencommits eines Mehrfach-Pushes) überholen nicht. Ausnahme,
+bewusst konservativ: Bei mehr als 100 neueren Commits gilt der Lauf ohne Blick
+auf die Läufe als überholt und veröffentlicht nichts; der nächste Lauf eines
+neueren Commits holt das nach. Der
 Workflow braucht zusätzlich zu den vorhandenen Rechten `permissions: actions:
 read`; die Action schreibt `aktuell=true|false` und `grund`:
 

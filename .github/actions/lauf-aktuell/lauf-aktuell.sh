@@ -11,7 +11,10 @@
 # sein Image schon gepusht haben und erst danach rot werden; ein Rerun des
 # aelteren Laufs wuerde sonst :latest zurueckdrehen. Nur neuere Commits ohne
 # eigenen Lauf (paths-ignore, [skip ci], Zwischencommits eines Mehrfach-Pushes)
-# ueberholen nicht.
+# ueberholen nicht. Ausnahme, bewusst konservativ: Liegen mehr als 100 neuere
+# Commits auf dem Branch (mehr, als eine Vergleichsseite liefert), gilt der
+# Lauf ohne Blick auf die Laeufe als ueberholt -- er veroeffentlicht dann
+# nichts, und der naechste Lauf eines neueren Commits holt das nach.
 #
 # In Funktionen gefasst und ueber BASH_SOURCE/$0 gegen direktes Ausfuehren
 # abgesichert, damit lauf-aktuell.test.sh sie mit einem gh-Stub aufrufen kann.
