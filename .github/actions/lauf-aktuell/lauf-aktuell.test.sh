@@ -179,16 +179,16 @@ pruefe "runs-Aufrufe" "1" "$runs_aufrufe"
 enthaelt "Workflow-Datei aus WORKFLOW_REF" "actions/workflows/ci.yml/runs?branch=master&event=push&per_page=100" "$(cat "$GH_LOG_FILE")"
 
 for ergebnis in failure cancelled skipped timed_out; do
-  echo "Fall 4 ($ergebnis): ahead + neuerer Lauf completed/$ergebnis -> aktuell"
+  echo "Fall 4 ($ergebnis): ahead + neuerer Lauf completed/$ergebnis -> ueberholt"
   zuruecksetzen
   compare_setzen ahead 1 "$NEU1"
   lauf_hinzu "$NEU1" completed "$ergebnis"
   ausfuehren
   pruefe "exit"          "0" "$rc"
-  pruefe "aktuell=true"  "1" "$(echo "$out" | grep -c '^aktuell=true$' || true)"
-  enthaelt "notice" "::notice::" "$ausgabe"
-  pruefe "keine Warnung" "0" "$(echo "$ausgabe" | grep -c '^::warning' || true)"
-  pruefe "Summary leer"  ""  "$summary"
+  pruefe "aktuell=false" "1" "$(echo "$out" | grep -c '^aktuell=false$' || true)"
+  enthaelt "grund nennt Commit" "2222222" "$(echo "$out" | grep '^grund=')"
+  enthaelt "grund nennt Ergebnis" "($ergebnis)" "$(echo "$out" | grep '^grund=')"
+  enthaelt "Warnung" "::warning title=Überholter Lauf::" "$ausgabe"
 done
 
 echo "Fall 5: ahead, Laeufe nur fuer aeltere/fremde SHAs (auch der eigene laeuft) -> aktuell + notice"
@@ -242,6 +242,15 @@ pruefe "exit"          "0" "$rc"
 pruefe "aktuell=false" "1" "$(echo "$out" | grep -c '^aktuell=false$' || true)"
 enthaelt "grund" "mehr als 2 neuere Commits" "$(echo "$out" | grep '^grund=')"
 pruefe "runs-Aufrufe"  "0" "$runs_aufrufe"
+
+echo "Fall 9b: ahead mit nicht-numerischem total_commits -> Exit 1, nichts in GITHUB_OUTPUT"
+zuruecksetzen
+compare_setzen ahead null "$NEU1"
+ausfuehren
+pruefe "exit"             "1" "$rc"
+pruefe "GITHUB_OUTPUT leer" "" "$out"
+enthaelt "Meldung" "keine Zahl" "$ausgabe"
+pruefe "runs-Aufrufe"     "0" "$runs_aufrufe"
 
 echo "Fall 10: compare dauerhaft fehlerhaft -> Exit 1, 3 Versuche, kein aktuell= in GITHUB_OUTPUT"
 zuruecksetzen

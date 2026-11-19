@@ -51,12 +51,15 @@ kann — nicht als allgemein wiederverwendbares Actions-Paket für Dritte.
 
 ### Überholte Läufe
 
-Ein Lauf gilt als überholt, wenn ein neuerer Commit des Branches einen eigenen,
-noch laufenden oder erfolgreichen Lauf desselben Workflows hat (oder sein Commit
-nicht mehr Vorfahre des Branches ist). Commits ohne eigenen Lauf
-(`paths-ignore`, `[skip ci]`) überholen nicht. Der Workflow braucht zusätzlich
-zu den vorhandenen Rechten `permissions: actions: read`; die Action schreibt
-`aktuell=true|false` und `grund`:
+Ein Lauf gilt als überholt, wenn ein neuerer Commit des Branches einen eigenen
+Push-Lauf desselben Workflows hat, gleich in welchem Zustand (laufend,
+erfolgreich, fehlgeschlagen, abgebrochen), oder wenn sein Commit nicht mehr
+Vorfahre des Branches ist. Der Grund: Ein neuerer Lauf kann sein Image schon
+gepusht haben und erst danach rot werden; ein Rerun des älteren Laufs würde
+`:latest` sonst zurückdrehen. Neuere Commits ohne eigenen Lauf (`paths-ignore`,
+`[skip ci]`, Zwischencommits eines Mehrfach-Pushes) überholen nicht. Der
+Workflow braucht zusätzlich zu den vorhandenen Rechten `permissions: actions:
+read`; die Action schreibt `aktuell=true|false` und `grund`:
 
 ```yaml
 permissions:
@@ -64,26 +67,29 @@ permissions:
   actions: read
 steps:
   - id: vor_push
-    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@<sha>
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@main
     with:
       token: ${{ secrets.GITHUB_TOKEN }}
   - name: Image bauen und pushen
-    if: github.ref == 'refs/heads/master' && steps.vor_push.outputs.aktuell == 'true'
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push' && steps.vor_push.outputs.aktuell == 'true'
     # ...
   - id: vor_tag
-    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@<sha>
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push' && steps.vor_push.outputs.aktuell == 'true'
+    uses: ITMSL/msl-actions/.github/actions/lauf-aktuell@main
     with:
       token: ${{ secrets.GITHUB_TOKEN }}
   - name: Tags und Release
-    if: github.ref == 'refs/heads/master' && steps.vor_push.outputs.aktuell == 'true' && steps.vor_tag.outputs.aktuell == 'true'
-    uses: ITMSL/msl-actions/.github/actions/release-tags@<sha>
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push' && steps.vor_push.outputs.aktuell == 'true' && steps.vor_tag.outputs.aktuell == 'true'
+    uses: ITMSL/msl-actions/.github/actions/release-tags@main
     with:
       token: ${{ secrets.GITHUB_TOKEN }}
       # calver, semver, semver_changed ...
 ```
 
 Die zweite Prüfung sitzt direkt vor `release-tags`, weil zwischen Image-Push und
-Tag Zeit vergeht. Reruns von Läufen, deren Commit die Prüfung noch nicht
+Tag Zeit vergeht. Ein Rerun ist nur für den neuesten Lauf sinnvoll; ältere
+Läufe überspringen. Reruns von Läufen, deren Commit die Prüfung noch nicht
 enthält, bleiben ungeschützt.
 
 ### Ist-Extraktor

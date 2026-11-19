@@ -6,10 +6,12 @@
 # (nie still "aktuell" oder "ueberholt" bei einem API-Fehler).
 #
 # Ein Lauf ist ueberholt, wenn sein Commit nicht mehr Vorfahre des Branches
-# ist oder wenn ein neuerer Commit des Branches einen eigenen, noch laufenden
-# oder erfolgreichen Lauf desselben Workflows hat. Neuere Commits ohne eigenen
-# Lauf (paths-ignore, [skip ci]) oder mit rotem/abgebrochenem Lauf ueberholen
-# nicht -- sonst wuerde am Ende gar kein Lauf taggen.
+# ist oder wenn ein neuerer Commit des Branches einen eigenen Push-Lauf
+# desselben Workflows hat -- gleich in welchem Zustand: Ein neuerer Lauf kann
+# sein Image schon gepusht haben und erst danach rot werden; ein Rerun des
+# aelteren Laufs wuerde sonst :latest zurueckdrehen. Nur neuere Commits ohne
+# eigenen Lauf (paths-ignore, [skip ci], Zwischencommits eines Mehrfach-Pushes)
+# ueberholen nicht.
 #
 # In Funktionen gefasst und ueber BASH_SOURCE/$0 gegen direktes Ausfuehren
 # abgesichert, damit lauf-aktuell.test.sh sie mit einem gh-Stub aufrufen kann.
@@ -149,23 +151,23 @@ lauf_pruefen() {
     return 1
   }
 
-  # Ein Lauf zaehlt, solange er nicht beendet ist oder erfolgreich endete.
+  # Eine Seite (100) reicht: Reruns sind derselbe Eintrag mit hoeherem
+  # run_attempt, und mehr als 100 spaetere Push-Laeufe setzen mehr als 100
+  # neuere Commits voraus, die schon die total_commits-Kappe abfaengt.
   local l_sha l_status l_ergebnis l_url
   while read -r l_sha l_status l_ergebnis l_url; do
     [ -n "$l_sha" ] || continue
-    if [ "$l_status" != "completed" ] || [ "$l_ergebnis" = "success" ]; then
-      if printf '%s\n' "$neuere" | grep -qxF "$l_sha"; then
-        local zustand="$l_status"
-        [ "$l_status" = "completed" ] && zustand="$l_ergebnis"
-        ausgeben false "neuerer Commit ${l_sha:0:7} hat einen eigenen Lauf (${zustand}): ${l_url}" \
-          "$branch" "$sha" "$l_url"
-        return 0
-      fi
+    if printf '%s\n' "$neuere" | grep -qxF "$l_sha"; then
+      local zustand="$l_status"
+      [ "$l_status" = "completed" ] && zustand="$l_ergebnis"
+      ausgeben false "neuerer Commit ${l_sha:0:7} hat einen eigenen Lauf (${zustand}): ${l_url}" \
+        "$branch" "$sha" "$l_url"
+      return 0
     fi
   done <<< "$laeufe"
 
-  echo "::notice::Neuere Commits auf ${branch} haben keinen eigenen laufenden oder erfolgreichen Lauf von ${datei}; dieser Lauf gilt als aktuell."
-  ausgeben true "neuere Commits ohne eigenen laufenden oder erfolgreichen Lauf" "$branch" "$sha"
+  echo "::notice::Neuere Commits auf ${branch} haben keinen eigenen Lauf von ${datei}; dieser Lauf gilt als aktuell."
+  ausgeben true "neuere Commits ohne eigenen Lauf" "$branch" "$sha"
 }
 
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then

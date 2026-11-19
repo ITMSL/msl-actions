@@ -1,5 +1,5 @@
 name: 'Ueberholten Lauf erkennen'
-description: 'Prueft, ob ein neuerer Commit des Branches bereits einen eigenen, laufenden oder erfolgreichen Lauf desselben Workflows hat. Liefert nur die Entscheidung; der Aufrufer ueberspringt damit Image-Push, Tag und Release.'
+description: 'Prueft, ob ein neuerer Commit des Branches bereits einen eigenen Push-Lauf desselben Workflows hat (gleich in welchem Zustand). Liefert nur die Entscheidung; der Aufrufer ueberspringt damit Image-Push, Tag und Release.'
 
 inputs:
   token:
