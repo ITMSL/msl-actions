@@ -125,6 +125,10 @@ test('16.2: Literal, Default, Zusammensetzung und Zufallsname in der Userinfo bl
     `https://${zufall}:%s@github.com`,
     `https://${'n'.repeat(41)}:%s@github.com`,
     'https://a:b:%s@github.com',
+    // mehrere @ in der Authority: die echte Userinfo reicht bis zum letzten @ und ist zusammengesetzt (D13 Gemini)
+    'https://u:${A}@${B}@github.com',
+    'https://%s@%s@github.com',
+    'https://u:${A}@geheim:${B}@github.com',
   ]) assert.equal(s(w), 'url_anteil', w);
 });
 

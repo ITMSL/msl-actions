@@ -56,7 +56,10 @@ export function pruefeRohwert(wert) {
   const ui = USERINFO_TEIL.exec(w);
   if (ui) {
     if (!istPlatzhalterUserinfo(ui[2])) return { status: 'url_anteil', grund: 'Userinfo in URL' };
-    const rest = pruefeRohwert(ui[1] + w.slice(ui[0].length));
+    const restWert = ui[1] + w.slice(ui[0].length);
+    // weiteres @ in der Authority: echte Userinfo reicht bis zum letzten @ und ist zusammengesetzt (Spec 16.2)
+    if (USERINFO_TEIL.test(restWert)) return { status: 'url_anteil', grund: 'Userinfo in URL' };
+    const rest = pruefeRohwert(restWert);
     return rest.status === 'ok' ? { status: 'reduziert', grund: 'Userinfo-Platzhalter verworfen' } : rest;
   }
   if (TOKEN_PARAM.test(w)) return { status: 'url_anteil', grund: 'Token-Parameter im Query' };
