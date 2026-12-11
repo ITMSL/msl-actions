@@ -130,6 +130,10 @@ test('16.2: Literal, Default, Zusammensetzung und Zufallsname in der Userinfo bl
     'https://u:${A}@${B}@github.com',
     'https://%s@%s@github.com',
     'https://u:${A}@geheim:${B}@github.com',
+    // leeres Segment vor einem @ ist auch Userinfo (D13 Gemini, zweiter Lauf)
+    'https://u:${A}@@admin:hunter2@github.com',
+    'https://%s@@github.com',
+    'https://@admin:hunter2@github.com',
   ]) assert.equal(s(w), 'url_anteil', w);
 });
 

@@ -1,6 +1,7 @@
 const GEHEIM = [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/, /\bgh[pousr]_[A-Za-z0-9]{20,}\b/];
 const SCHEMA = /^(?:jdbc:)?[a-z][a-z0-9+.-]*:\/\//i;
-const USERINFO_TEIL = /^((?:jdbc:)?[a-z][a-z0-9+.-]*:\/\/)([^/@\s]+)@/i;
+// auch eine leere Userinfo (`://@`) zählt, sonst schlüpft ein Rest wie `@admin:pw@host` durch (D13)
+const USERINFO_TEIL = /^((?:jdbc:)?[a-z][a-z0-9+.-]*:\/\/)([^/@\s]*)@/i;
 // Spec 16.2: bares $NAME ist kein Platzhalter (ausserhalb von Shell ein Literal)
 const PLATZHALTER = /^(?:%s|\$\{[A-Za-z_][A-Za-z0-9_]*\})$/;
 const NUTZERNAME = /^[A-Za-z0-9._-]{1,40}$/;
