@@ -122,6 +122,7 @@ test('16.2: Literal, Default, Zusammensetzung und Zufallsname in der Userinfo bl
     'https://x-access-token:%s%s@github.com',
     'https://x-access-token:%d@github.com',
     'https://x-access-token:${TOK}x@github.com',
+    'https://x-access-token:${1A}@github.com',
     `https://${zufall}:%s@github.com`,
     `https://${'n'.repeat(41)}:%s@github.com`,
     'https://a:b:%s@github.com',
