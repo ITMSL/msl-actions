@@ -134,6 +134,8 @@ test('16.2: Literal, Default, Zusammensetzung und Zufallsname in der Userinfo bl
     'https://u:${A}@@admin:hunter2@github.com',
     'https://%s@@github.com',
     'https://@admin:hunter2@github.com',
+    'https://u:${A}@host x:hunter2@github.com',
+    'https://u:${A}@host\tx:hunter2@github.com',
   ]) assert.equal(s(w), 'url_anteil', w);
 });
 

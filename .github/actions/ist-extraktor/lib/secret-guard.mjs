@@ -58,8 +58,8 @@ export function pruefeRohwert(wert) {
   if (ui) {
     if (!istPlatzhalterUserinfo(ui[2])) return { status: 'url_anteil', grund: 'Userinfo in URL' };
     const restWert = ui[1] + w.slice(ui[0].length);
-    // weiteres @ in der Authority: echte Userinfo reicht bis zum letzten @ und ist zusammengesetzt (Spec 16.2)
-    if (USERINFO_TEIL.test(restWert)) return { status: 'url_anteil', grund: 'Userinfo in URL' };
+    // jedes weitere @ vor dem ersten / ? # (auch nach Leerraum): echte Userinfo reicht bis zum letzten @ (Spec 16.2)
+    if (/^[^/?#]*@/.test(w.slice(ui[0].length))) return { status: 'url_anteil', grund: 'Userinfo in URL' };
     const rest = pruefeRohwert(restWert);
     return rest.status === 'ok' ? { status: 'reduziert', grund: 'Userinfo-Platzhalter verworfen' } : rest;
   }
