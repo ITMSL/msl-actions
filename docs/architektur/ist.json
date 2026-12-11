@@ -1,0 +1,11 @@
+{
+  "extraktor_version": "0.1.1",
+  "kanten": [],
+  "knoten": [
+    "ITMSL/msl-actions"
+  ],
+  "repo": "ITMSL/msl-actions",
+  "typ": [
+    "actions"
+  ]
+}
