@@ -87,3 +87,55 @@ test('führende und folgende Leerzeichen und Tabs umgehen die Prüfung nicht', (
     assert.equal(s(pre + 'https://api.example.org/p'), 'ok', JSON.stringify(pre));
   }
 });
+
+test('16.2: Platzhalter-Userinfo ist Vorlage, Status reduziert', () => {
+  for (const w of [
+    'https://x-access-token:%s@github.com',
+    'https://x-access-token:${TOK}@github.com',
+    'https://%s@github.com',
+    'https://${GH_TOKEN}@github.com',
+    'https://${U}:${P}@git.example.org/org/repo.git',
+    'jdbc:postgresql://${DB_USER}:${DB_PASS}@db:5432/app',
+  ]) {
+    assert.equal(s(w), 'reduziert', w);
+    assert.equal(pruefeRohwert(w).grund, 'Userinfo-Platzhalter verworfen', w);
+  }
+});
+
+test('16.2: Literal, Default, Zusammensetzung und Zufallsname in der Userinfo bleiben rot', () => {
+  const zufall = 'Zq9vL2mN8kP4rT6wY1bC3dF7gH';
+  for (const w of [
+    'https://x-access-token:$TOK@github.com',
+    'https://admin:$Sommer2026@db.example.org/x',
+    'https://x-access-token:%secret@github.com',
+    'https://x-access-token:${A}post@github.com',
+    'https://x-access-token:${TOK}@geheim@github.com',
+    'https://u:${A}@x@github.com',
+    'jdbc:postgresql://u:${A}@geheimteil@db.example.org/x',
+    'https://a1b2c3d4e5.f6g7h8i9j0:%s@github.com',
+    'https://x-access-token:hunter2@github.com',
+    'https://user:pass@example.org',
+    'https://hunter2@github.com',
+    'https://x-access-token:${TOK:-hunter2}@github.com',
+    'https://x-access-token:${A}${B}@github.com',
+    'https://x-access-token:pre${A}@github.com',
+    'https://x-access-token:%s%s@github.com',
+    'https://x-access-token:%d@github.com',
+    'https://x-access-token:${TOK}x@github.com',
+    `https://${zufall}:%s@github.com`,
+    `https://${'n'.repeat(41)}:%s@github.com`,
+    'https://a:b:%s@github.com',
+  ]) assert.equal(s(w), 'url_anteil', w);
+});
+
+test('16.2: Geheimnismuster gewinnen auch neben Platzhalter-Userinfo', () => {
+  assert.equal(s('https://x-access-token:%s@github.com/?t=' + ghToken), 'geheimnis');
+  assert.equal(s('https://' + ghToken + '@github.com'), 'geheimnis');
+  assert.equal(s(`https://x-access-token:%s@github.com/${jwt}`), 'geheimnis');
+});
+
+test('16.2: nach verworfener Platzhalter-Userinfo laufen Query- und Pfadprüfung weiter', () => {
+  assert.equal(s('https://x-access-token:%s@api.example.org/v1?token=abcdefabcdefabcdefab'), 'url_anteil');
+  assert.equal(s('https://x-access-token:%s@api.example.org/hooks/Zq9vL2mN8kP4rT6wY1bC3dF7gH'), 'url_anteil');
+  assert.equal(s('https://x-access-token:%s@github.com/org/repo?ref=main'), 'reduziert');
+});

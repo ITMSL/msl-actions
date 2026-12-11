@@ -1,6 +1,9 @@
 const GEHEIM = [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/, /\bgh[pousr]_[A-Za-z0-9]{20,}\b/];
 const SCHEMA = /^(?:jdbc:)?[a-z][a-z0-9+.-]*:\/\//i;
-const USERINFO = /^(?:jdbc:)?[a-z][a-z0-9+.-]*:\/\/[^/@\s]+@/i;
+const USERINFO_TEIL = /^((?:jdbc:)?[a-z][a-z0-9+.-]*:\/\/)([^/@\s]+)@/i;
+// Spec 16.2: bares $NAME ist kein Platzhalter (ausserhalb von Shell ein Literal)
+const PLATZHALTER = /^(?:%s|\$\{[A-Za-z_][A-Za-z0-9_]*\})$/;
+const NUTZERNAME = /^[A-Za-z0-9._-]{1,40}$/;
 const TOKEN_PARAM = /[?&](key|token|sig|signature|secret|password|pass|apikey|api_key|access_token)=/i;
 const GIT_REF = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_VORSEGMENT = new Set(['tree', 'blob', 'commit', 'commits', 'raw']);
@@ -13,6 +16,15 @@ export function istZufallswert(k) {
     .filter(s => /[A-Za-z]/.test(s) && /[0-9]/.test(s))
     .reduce((n, s) => n + s.length, 0);
   return gemischt * 2 >= gesamt;
+}
+
+// Spec 16.2: geheimer Teil (Passwort, ohne Doppelpunkt der Nutzername) ist genau ein Platzhalter
+function istPlatzhalterUserinfo(userinfo) {
+  const i = userinfo.indexOf(':');
+  if (i < 0) return PLATZHALTER.test(userinfo);
+  const nutzer = userinfo.slice(0, i), passwort = userinfo.slice(i + 1);
+  if (!PLATZHALTER.test(passwort)) return false;
+  return PLATZHALTER.test(nutzer) || (NUTZERNAME.test(nutzer) && !istZufallswert(nutzer));
 }
 
 const hatZufallslauf = text => (text.match(/[A-Za-z0-9_-]+/g) ?? []).some(istZufallswert);
@@ -41,7 +53,12 @@ function pfadZufall(w) {
 export function pruefeRohwert(wert) {
   const w = String(wert ?? '').trim();
   if (GEHEIM.some(m => m.test(w))) return { status: 'geheimnis', grund: 'Geheimnismuster' };
-  if (USERINFO.test(w)) return { status: 'url_anteil', grund: 'Userinfo in URL' };
+  const ui = USERINFO_TEIL.exec(w);
+  if (ui) {
+    if (!istPlatzhalterUserinfo(ui[2])) return { status: 'url_anteil', grund: 'Userinfo in URL' };
+    const rest = pruefeRohwert(ui[1] + w.slice(ui[0].length));
+    return rest.status === 'ok' ? { status: 'reduziert', grund: 'Userinfo-Platzhalter verworfen' } : rest;
+  }
   if (TOKEN_PARAM.test(w)) return { status: 'url_anteil', grund: 'Token-Parameter im Query' };
   if (queryZufall(w)) return { status: 'url_anteil', grund: 'langer Zufallswert im Query' };
   if (pfadZufall(w)) return { status: 'url_anteil', grund: 'langer Zufallswert im Pfad' };

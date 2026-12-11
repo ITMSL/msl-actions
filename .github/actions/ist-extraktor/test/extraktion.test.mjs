@@ -283,14 +283,27 @@ test('Compose: Leerzeichen um einen harmlosen Wert ändern die Kante nicht', () 
   });
 });
 
-test('Userinfo mit Platzhalter oder Dollarzeichen: der ungeschnittene Token geht an den Secret-Guard', () => {
-  for (const zeile of ['// https://nutzer:12345$x@h.example.org/', '// https://u:${PW}@h.example.org/x', '// url = "https://u:${PW}@h.example.org/x"']) {
+test('Userinfo mit Dollarzeichen: der ungeschnittene Token geht an den Secret-Guard', () => {
+  for (const zeile of ['// https://nutzer:12345$x@h.example.org/']) {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'ist-userinfo-'));
     try {
       writeFileSync(path.join(dir, 'A.java'), zeile + '\n');
       const r = extrahiere(dir, { repo: 'a/b' });
       assert.deepEqual(r.fehler.map(f => f.code), ['SECRET'], zeile);
       assert.ok(!JSON.stringify(r).includes('12345') && !JSON.stringify(r).includes('nutzer'), zeile);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test('16.2: Platzhalter-Userinfo im Code ist Vorlage, die Kante zeigt auf den Host ohne Userinfo', () => {
+  for (const zeile of ['// https://u:${PW}@h.example.org/x', '// url = "https://u:${PW}@h.example.org/x"']) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'ist-userinfo-'));
+    try {
+      writeFileSync(path.join(dir, 'A.java'), zeile + '\n');
+      const r = extrahiere(dir, { repo: 'a/b' });
+      assert.deepEqual(r.fehler.map(f => f.code), [], zeile);
+      assert.deepEqual(schluessel(r.ist), ['http url:h.example.org'], zeile);
+      assert.ok(!JSON.stringify(r).includes('PW') && !JSON.stringify(r).includes('u:'), zeile);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
 });

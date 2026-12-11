@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const ARTEN = ['http', 'db', 'smtp', 'ssh', 'file', 'action', 'script'];
 const RANG = { code: 1, compose: 2, workflow: 2, config: 3, deklariert: 4 };
 

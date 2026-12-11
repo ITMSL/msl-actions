@@ -358,3 +358,23 @@ test('update-Vorlage besteht die eigene Prüfung auch mit Punkt-Env und Profil-v
     assert.equal(c.code, 0, alles(c));
   });
 });
+
+test('16.2: Platzhalter-Userinfo bricht extract nicht ab, Literal-Passwort bleibt Exit 2', () => {
+  mitKopie(null, dir => {
+    execFileSync('git', ['-C', dir, 'init', '-q']);
+    mkdirSync(path.join(dir, 'bin'));
+    writeFileSync(path.join(dir, 'bin', 'cred.sh'),
+      "printf 'https://x-access-token:%s@github.com\\n' \"$token\" > cred\n" +
+      'grep -qx "FILE_CONTENT=https://x-access-token:${TOK}@github.com" log\n');
+    execFileSync('git', ['-C', dir, 'add', '-A']);
+    const r = lauf(['extract', dir, '--repo', 'ITMSL/fixture']);
+    assert.equal(r.code, 0, r.err);
+    const ist = JSON.parse(r.out);
+    assert.equal(ist.extraktor_version, '0.1.1');
+    assert.ok(ist.kanten.some(k => k.art === 'http' && k.ziel === 'url:github.com'), r.out);
+    assert.ok(!r.out.includes('x-access-token') && !r.out.includes('%s') && !r.out.includes('TOK'), r.out);
+    writeFileSync(path.join(dir, 'bin', 'cred.sh'), "printf 'https://x-access-token:hunter2@github.com\\n' > cred\n");
+    const rot = lauf(['extract', dir, '--repo', 'ITMSL/fixture']);
+    assert.equal(rot.code, 2, rot.out + rot.err);
+  });
+});

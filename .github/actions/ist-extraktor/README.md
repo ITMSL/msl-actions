@@ -100,6 +100,11 @@ Kantenarten: `http`, `db`, `smtp`, `ssh`, `file`, `action`, `script`. Zielknoten
 
 1. Secret-Guard auf den Rohwerten: Zugangsdaten, Tokens, lange Zufallswerte in
    URL-Query oder -Pfad machen den Lauf rot. Nicht ignorierbar.
+   Eine Userinfo, deren geheimer Teil (Passwort, ohne Doppelpunkt der
+   Nutzername) genau ein Platzhalter ist (`%s` oder `${NAME}`), gilt als
+   Vorlage: sie wird verworfen, der Wert erhält den Status `reduziert`, und
+   die Prüfung läuft auf dem Rest erneut. Ein bares `$NAME`, Literale,
+   Defaults (`${NAME:-wert}`) und zusammengesetzte Teile bleiben rot.
 2. `ignorieren`, `deklariert`, `erwartet`.
 3. Form-Guard nur für öffentliche Repos: Jeder Host ohne vollständigen
    Domainnamen und jeder `db:`-, `ssh:`-, `smtp:`- oder `file:`-Knoten ist rot.
